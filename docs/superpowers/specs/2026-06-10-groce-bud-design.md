@@ -206,6 +206,8 @@ Tab 3: Recipes
 
 ## Future Considerations (Out of Scope for v1)
 
+- **Calorie tracker:** Add calorie and macro information (protein, carbs, fat) per ingredient and per recipe. Would require either a nutrition API (e.g. USDA FoodData Central, Nutritionix) or having Gemini estimate nutritional values during extraction. The mobile app would show per-meal and daily totals on the calendar, and the grocery list could surface calorie counts alongside ingredient quantities. Schema change required: add `calories`, `protein_g`, `carbs_g`, `fat_g` columns to `ingredients`.
+
 - **Multi-user auth:** Supabase Auth slots in without schema changes (user_id already on all tables)
 - **Video frame analysis:** Gemini 2.0 Flash is multimodal — upgrading from transcript-only to frame analysis requires a prompt change and updated `/analyze` logic, no stack change
 - **Prompt engineering session:** Dedicated session to optimize Gemini prompts for consistent, high-quality extraction
