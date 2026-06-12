@@ -51,9 +51,9 @@ supabase/
 - [ ] **Step 2: Create a Supabase cloud project**
 
   Go to https://supabase.com → New project. Save your:
-  - Project ref (e.g., `abcdefghijklmnop`)
+  - Project ref (e.g., `zykuimkpjqkldxqacdwm`)
   - Database password
-  - API URL (`https://YOUR_PROJECT_REF.supabase.co`)
+  - API URL (`https://zykuimkpjqkldxqacdwm.supabase.co`)
   - Anon key (Settings → API)
 
   These are needed in Phase 3.
@@ -69,7 +69,7 @@ supabase/
 - [ ] **Step 4: Link the local project to your cloud project**
 
   ```bash
-  supabase link --project-ref YOUR_PROJECT_REF
+  supabase link --project-ref zykuimkpjqkldxqacdwm
   ```
   Enter your database password when prompted.
 
