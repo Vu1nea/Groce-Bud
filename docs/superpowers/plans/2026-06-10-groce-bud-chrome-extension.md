@@ -22,12 +22,41 @@ extension/
   background.js          (service worker — minimal lifecycle only)
   content.js             (injected into YouTube pages — reads ytInitialPlayerResponse)
   utils.js               (pure functions — transcript parsing, grouping, formatting)
-  popup.html             (extension popup UI)
+  popup.html             (extension popup markup — links popup.css, loads utils.js/popup.js)
+  popup.css              (extension popup styles)
   popup.js               (popup orchestration — calls utils, content script, Edge Functions)
   __tests__/
     utils.test.js        (Jest tests for utils.js)
   package.json           (Jest config)
 ```
+
+---
+
+## Function Inventory
+
+Every function that gets created in this plan, grouped by file:
+
+**`utils.js`** (pure, unit-tested in Task 3)
+- `parseTranscriptJson(data)` — extracts and joins transcript text from YouTube JSON3 caption data
+- `groupIngredientsByCategory(ingredients)` — buckets ingredients into the 6 fixed `CATEGORIES`
+- `formatIngredient(ingredient)` — formats `quantity`, `unit`, `name` into a single display string
+
+**`content.js`** (Task 4)
+- `chrome.runtime.onMessage` listener for `GET_VIDEO_DATA` — reads `window.ytInitialPlayerResponse`, returns `{ videoUrl, videoTitle, channel, transcriptUrl }` or `{ error }`
+
+**`popup.js`** (Task 6)
+- `showError(msg)` — displays the error banner with `msg`
+- `clearError()` — hides and clears the error banner
+- `setStatus(msg)` — updates the status line text
+- `renderPreview(recipe)` — renders the recipe title and categorized ingredient list into the DOM (uses `groupIngredientsByCategory` and `formatIngredient` from `utils.js`)
+- `fetchTranscript(transcriptUrl)` — fetches the JSON3 transcript and parses it via `parseTranscriptJson`
+- `analyzeVideo()` — click handler: messages the content script, fetches the transcript, calls `/analyze`, renders the preview
+- `saveRecipe()` — click handler: posts the confirmed recipe to `/save`
+
+**`background.js`** (Task 1)
+- `chrome.runtime.onInstalled` listener — logs install; no other functions, lifecycle only
+
+**Why `fetchTranscript` lives in `popup.js`, not `utils.js`:** the `utils.js`/`popup.js` split is pure vs. impure, not "transcript-related" vs. "everything else." `parseTranscriptJson`, `groupIngredientsByCategory`, and `formatIngredient` are pure (same input → same output, no I/O), which is exactly why they're trivial to unit test with Jest with zero mocking. `fetchTranscript` performs a network call (`fetch`) before handing the raw JSON to `parseTranscriptJson` — the moment I/O is involved, it loses that purity. It's really a thin orchestration wrapper (*fetch → parse*), the same role `analyzeVideo()` and `saveRecipe()` play: coordinating side effects and delegating actual logic to `utils.js`. `popup.js` isn't unit-tested in this plan (verified manually in Task 7), so moving `fetchTranscript` into `utils.js` would only mean mocking `fetch` in the Jest suite for no real benefit, and it would muddy the "this file has zero side effects" guarantee that makes `utils.js` trustworthy. If the extension grows and this orchestration logic needs unit tests later, that's the trigger to introduce a separate impure-but-testable file (e.g. `api.js`) — not worth it at the current size.
 
 ---
 
@@ -372,12 +401,39 @@ extension/
 
 ---
 
-### Task 5: Write the popup HTML
+### Task 5: Write the popup HTML and CSS
 
 **Files:**
+- Create: `extension/popup.css`
 - Create: `extension/popup.html`
 
-- [ ] **Step 1: Write popup.html**
+- [ ] **Step 1: Write popup.css**
+
+  Create `extension/popup.css`:
+
+  ```css
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { width: 360px; padding: 16px; font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #fff; }
+  h2 { font-size: 18px; font-weight: 700; color: #111; margin-bottom: 14px; }
+  button {
+    width: 100%; padding: 10px 14px; border: none; border-radius: 8px;
+    font-size: 14px; font-weight: 600; cursor: pointer; transition: opacity 0.15s;
+  }
+  button:disabled { opacity: 0.5; cursor: default; }
+  #analyzeBtn { background: #16a34a; color: #fff; }
+  #saveBtn { background: #1d4ed8; color: #fff; margin-top: 10px; display: none; }
+  #status { margin-top: 10px; font-size: 13px; color: #6b7280; min-height: 18px; }
+  #error { margin-top: 8px; font-size: 13px; color: #dc2626; display: none; }
+  #preview { display: none; margin-top: 14px; border-top: 1px solid #e5e7eb; padding-top: 12px; }
+  #recipeTitle { font-size: 15px; font-weight: 700; margin-bottom: 10px; color: #111; }
+  .category-label {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
+    text-transform: uppercase; color: #9ca3af; margin-top: 10px; margin-bottom: 4px;
+  }
+  .ingredient-item { font-size: 13px; color: #374151; padding: 2px 0; }
+  ```
+
+- [ ] **Step 2: Write popup.html**
 
   Create `extension/popup.html`:
 
@@ -386,27 +442,7 @@ extension/
   <html lang="en">
     <head>
       <meta charset="UTF-8" />
-      <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { width: 360px; padding: 16px; font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #fff; }
-        h2 { font-size: 18px; font-weight: 700; color: #111; margin-bottom: 14px; }
-        button {
-          width: 100%; padding: 10px 14px; border: none; border-radius: 8px;
-          font-size: 14px; font-weight: 600; cursor: pointer; transition: opacity 0.15s;
-        }
-        button:disabled { opacity: 0.5; cursor: default; }
-        #analyzeBtn { background: #16a34a; color: #fff; }
-        #saveBtn { background: #1d4ed8; color: #fff; margin-top: 10px; display: none; }
-        #status { margin-top: 10px; font-size: 13px; color: #6b7280; min-height: 18px; }
-        #error { margin-top: 8px; font-size: 13px; color: #dc2626; display: none; }
-        #preview { display: none; margin-top: 14px; border-top: 1px solid #e5e7eb; padding-top: 12px; }
-        #recipeTitle { font-size: 15px; font-weight: 700; margin-bottom: 10px; color: #111; }
-        .category-label {
-          font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
-          text-transform: uppercase; color: #9ca3af; margin-top: 10px; margin-bottom: 4px;
-        }
-        .ingredient-item { font-size: 13px; color: #374151; padding: 2px 0; }
-      </style>
+      <link rel="stylesheet" href="popup.css" />
     </head>
     <body>
       <h2>Groce-Bud</h2>
@@ -424,11 +460,11 @@ extension/
   </html>
   ```
 
-- [ ] **Step 2: Commit**
+- [ ] **Step 3: Commit**
 
   ```bash
-  git add extension/popup.html
-  git commit -m "feat: add popup html layout"
+  git add extension/popup.css extension/popup.html
+  git commit -m "feat: add popup html layout and css"
   ```
 
 ---
@@ -440,11 +476,11 @@ extension/
 
 - [ ] **Step 1: Write popup.js**
 
-  Create `extension/popup.js`. Replace `YOUR_PROJECT_REF` and `YOUR_SECRET` with your actual values from Phase 1:
+  Create `extension/popup.js`. The project ref (`zykuimkpjqkldxqacdwm`, from Phase 1 — see `2026-06-10-groce-bud-supabase.md`) is already filled in below. Replace `YOUR_SECRET` with the `GROCE_BUD_SECRET` value you set in Phase 1 Task 8:
 
   ```javascript
   const EDGE_FUNCTION_BASE =
-    "https://YOUR_PROJECT_REF.supabase.co/functions/v1";
+    "https://zykuimkpjqkldxqacdwm.supabase.co/functions/v1";
   const GROCE_BUD_SECRET = "YOUR_SECRET";
 
   let currentRecipe = null;
