@@ -34,7 +34,7 @@ function mockSupabase(recipeId = "test-uuid-123") {
     const url = input.toString();
     if (url.includes("/rest/v1/recipes")) {
       return Promise.resolve(
-        new Response(JSON.stringify([{ id: recipeId }]), { status: 201 })
+        new Response(JSON.stringify({ id: recipeId }), { status: 201 })
       );
     }
     if (url.includes("/rest/v1/ingredients")) {

@@ -42,11 +42,11 @@ supabase/
 
 - [ ] **Step 1: Install the Supabase CLI**
 
-  Run in PowerShell as admin:
-  ```powershell
-  winget install Supabase.Supabase
+  Run in CMD:
+  ```cmd
+  npx supabase --help
   ```
-  Verify: `supabase --version` → prints a version number.
+  Verify: `npx supabase --version` → prints a version number.
 
 - [ ] **Step 2: Create a Supabase cloud project**
 
@@ -62,14 +62,14 @@ supabase/
 
   From the `Groce-Bud/` project root:
   ```bash
-  supabase init
+  npx supabase init
   ```
   Creates `supabase/config.toml` and `supabase/.gitignore`.
 
 - [ ] **Step 4: Link the local project to your cloud project**
 
   ```bash
-  supabase link --project-ref zykuimkpjqkldxqacdwm
+  npx supabase link --project-ref zykuimkpjqkldxqacdwm
   ```
   Enter your database password when prompted.
 

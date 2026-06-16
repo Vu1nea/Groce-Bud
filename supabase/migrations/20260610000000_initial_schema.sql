@@ -1,7 +1,5 @@
-create extension if not exists "uuid-ossp";
-
 create table recipes (
-  id           uuid        primary key default uuid_generate_v4(),
+  id           uuid        primary key default gen_random_uuid(),
   user_id      uuid        not null,
   title        text        not null,
   source_url   text        not null,
@@ -11,7 +9,7 @@ create table recipes (
 );
 
 create table ingredients (
-  id        uuid primary key default uuid_generate_v4(),
+  id        uuid primary key default gen_random_uuid(),
   recipe_id uuid not null references recipes(id) on delete cascade,
   name      text not null,
   quantity  text not null default 'to taste',
@@ -22,7 +20,7 @@ create table ingredients (
 );
 
 create table meal_plans (
-  id           uuid primary key default uuid_generate_v4(),
+  id           uuid primary key default gen_random_uuid(),
   user_id      uuid not null,
   recipe_id    uuid not null references recipes(id) on delete cascade,
   planned_date date not null
